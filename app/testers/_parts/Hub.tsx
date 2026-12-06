@@ -12,7 +12,7 @@ import Guide from "./Guide";
 import Report from "./Report";
 import Detail from "./Detail";
 import Assist from "./Assist";
-import PlayerBugs from "./PlayerBugs";
+import Players from "./Players";
 import Welcome from "./Welcome";
 import { BellButton, BellPanel, type BellState } from "./Bell";
 import type { BellItem } from "@/lib/testers/bell";
@@ -69,6 +69,7 @@ export default function Hub() {
   useEffect(() => {
     const h = location.hash.slice(1) as Tab;
     if (TABS.some((t) => t.key === h)) setTabState(h);
+    else if ((h as string) === "wishes") setTabState("players");
     const b = Number(new URLSearchParams(location.search).get("bug"));
     if (b > 0) setOpen(b);
     call<{ me: Me | null }>("session").then((r) => setMe(r.me)).catch(() => setMe(null));
@@ -163,7 +164,7 @@ export default function Hub() {
           {tab === "retest" && <Retest bugs={bugs} owner={me.role === "owner"} onOpen={openBug} onAnswered={answered} toast={toast} />}
           {tab === "builds" && <Builds owner={me.role === "owner"} bugs={bugs} posts={posts} onOpen={openBug} onPosted={posted} onDeletePost={deletePost} />}
           {tab === "guide" && <Guide />}
-          {tab === "players" && me.role === "owner" && <PlayerBugs onSignedOut={out} toast={toast} />}
+          {tab === "players" && me.role === "owner" && <Players onSignedOut={out} toast={toast} />}
         </main>
       </div>
       <nav className="th-bar" style={{ gridTemplateColumns: `repeat(${tabs.length},1fr)` }}>{tabs.map((t) => <button key={t.key} aria-current={tab === t.key ? "page" : undefined} onClick={() => setTab(t.key)}><Icon n={t.icon} />{t.label}{badge(t.key)}</button>)}</nav>

@@ -561,3 +561,31 @@ select.th-in{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xml
 .th .th-pb-chev{margin-left:auto;width:18px;height:18px;color:var(--dim);transition:transform .15s}
 .th .th-pb-archbtn[aria-expanded="true"] .th-pb-chev{transform:rotate(90deg)}
 .th .th-pb-allfixed{margin-top:18px}
+/* Players tab views (2026-12-05): bugs and wishes tabs, the players' own words, wish status. .th button and
+   .th select reset font and color, so every rule here stays under .th. */
+.th .th-pv-tabs{display:grid;max-width:440px;margin:4px 0 14px}
+.th .th-pv-tabs button{padding:6px 14px;font-size:14px;font-weight:600}
+@media (max-width:520px){.th .th-pv-tabs{max-width:none}.th .th-pv-tabs button{padding:6px 6px;font-size:13.5px}}
+.th .th-pq-list{display:flex;flex-direction:column;gap:8px}
+.th .th-pq{margin:0;padding:10px 13px;border-left:2px solid var(--line2);background:var(--sunk);border-radius:0 10px 10px 0;display:flex;flex-direction:column;gap:7px}
+.th .th-pq-text{font-size:14.5px;line-height:1.55;color:var(--tx);white-space:pre-wrap;overflow-wrap:anywhere}
+.th .th-pq footer{font-size:12px;color:var(--dim)}
+.th .th-pq-shots{display:flex;flex-wrap:wrap;gap:8px}
+.th .th-pq-shots a{display:grid;place-items:center;width:72px;height:96px;border-radius:8px;overflow:hidden;border:1px solid var(--line);background:#000;color:#fff;font-size:12px;text-decoration:none}
+.th .th-pq-shots img{width:100%;height:100%;object-fit:cover;display:block}
+.th .th-pq-all{align-self:flex-start;border:0;background:none;padding:2px 0;font-size:13px;font-weight:600;color:var(--acc)}
+.th .th-pq-none{margin:0;font-size:13.5px;font-style:italic;color:var(--dim)}
+.th .th-pb-cause b{font-weight:700}
+.th .th-pw{--lv:var(--acc)}
+.th .th-pw.st-planned{--lv:#8b5cf6}
+.th .th-pw.st-done{--lv:var(--ok)}
+.th .th-pw.st-no{--lv:var(--dim)}
+.th .th-pw.done{border-left-color:var(--lv)}
+.th .th-pw-area{font-weight:700;color:var(--lv)}
+.th .th-pw-st{flex:none}
+.th .th-pw-st select{appearance:none;-webkit-appearance:none;height:32px;padding:0 28px 0 11px;border-radius:999px;border:1px solid var(--line2);background:var(--panel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238A92A3' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 9px center/14px;font-size:13px;font-weight:600;color:var(--tx);cursor:pointer}
+.th .th-pw.st-planned .th-pw-st select{border-color:#8b5cf6;color:#8b5cf6}
+.th .th-pw.st-done .th-pw-st select{border-color:var(--ok);color:var(--ok)}
+.th .th-pw-st select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.th .th-pq footer a{color:var(--acc);font-weight:600;text-decoration:none}
+.th .th-pq footer a:hover{text-decoration:underline}

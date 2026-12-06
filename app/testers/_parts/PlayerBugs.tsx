@@ -1,8 +1,9 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import type { PlayerBoard, PlayerBug } from "@/app/api/testers/player-bugs/route";
 import { call, SignedOut } from "./api";
 import { Icon } from "./ui";
+import { day, when, t, PlayersHead, Quotes } from "./playersParts";
 
 const LEVELS: { key: PlayerBug["level"]; label: string; note: string }[] = [
   { key: "critical", label: "Critical", note: "Breaks the game" },
@@ -10,8 +11,6 @@ const LEVELS: { key: PlayerBug["level"]; label: string; note: string }[] = [
   { key: "medium", label: "Medium", note: "Wrong but playable" },
   { key: "low", label: "Low", note: "Small or unclear" },
 ];
-const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" });
-const when = (iso: string) => `${day(iso)}, ${new Date(iso).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}`;
 const LEVEL_LABEL = Object.fromEntries(LEVELS.map((l) => [l.key, l.label])) as Record<PlayerBug["level"], string>;
 
 type Sort = "critical" | "newest" | "oldest";
@@ -23,10 +22,9 @@ const SORTS: { key: Sort; label: string }[] = [
 const SORT_KEY = "th_pb_sort";
 const ARCH_KEY = "th_pb_archive";
 const LEVEL_ORDER = Object.fromEntries(LEVELS.map((l, i) => [l.key, i])) as Record<PlayerBug["level"], number>;
-const t = (iso?: string) => (iso ? Date.parse(iso) || 0 : 0);
 
 /** Owner only. Bugs real players reported in the live game, refreshed daily. Kept apart from tester reports. */
-export default function PlayerBugs({ onSignedOut, toast }: { onSignedOut: () => void; toast: (m: string) => void }) {
+export default function PlayerBugs({ onSignedOut, toast, tools, tabs, tick }: { onSignedOut: () => void; toast: (m: string) => void; tools: ReactNode; tabs: ReactNode; tick: number }) {
   const [board, setBoard] = useState<PlayerBoard | null | undefined>(undefined);
   // This tab only renders after sign in, in the browser, so the saved choice is read on first render.
   const [sort, setSort] = useState<Sort>(() => {
@@ -35,14 +33,14 @@ export default function PlayerBugs({ onSignedOut, toast }: { onSignedOut: () => 
   const [archOpen, setArchOpen] = useState(() => {
     try { return typeof window !== "undefined" && localStorage.getItem(ARCH_KEY) === "1"; } catch { return false; }
   });
-  const [busy, setBusy] = useState(false);
   const toggleArch = () => { const next = !archOpen; setArchOpen(next); try { localStorage.setItem(ARCH_KEY, next ? "1" : "0"); } catch { /* private mode */ } };
   const pick = (s: Sort) => { setSort(s); try { localStorage.setItem(SORT_KEY, s); } catch { /* private mode */ } };
   const load = useCallback(async () => {
     try { setBoard((await call<{ board: PlayerBoard | null }>("player-bugs")).board); }
     catch (e) { if (e instanceof SignedOut) onSignedOut(); else { toast((e as Error).message); setBoard((b) => b ?? null); } }
   }, [onSignedOut, toast]);
-  useEffect(() => { load(); }, [load]);
+  // tick changes after the Refresh now button ran.
+  useEffect(() => { load(); }, [load, tick]);
 
   async function mark(b: PlayerBug) {
     if (!b.voicesId) return;
@@ -51,17 +49,6 @@ export default function PlayerBugs({ onSignedOut, toast }: { onSignedOut: () => 
     set(next);
     try { await call("player-bugs", { body: { voicesId: b.voicesId, status: next } }); toast(next === "shipped" ? "Marked fixed. Voices updated too." : "Reopened"); }
     catch (e) { set(b.status); if (e instanceof SignedOut) onSignedOut(); else toast((e as Error).message); }
-  }
-
-  async function refresh() {
-    setBusy(true);
-    try {
-      const r = await call<{ log: { reports: number; added: number; merged: number; more: boolean } }>("player-bugs/refresh", { body: {} });
-      const l = r.log;
-      toast(l.reports === 0 ? "No new player reports." : `${l.reports} new ${l.reports === 1 ? "report" : "reports"}: ${l.added} new ${l.added === 1 ? "bug" : "bugs"}, ${l.merged} added to known bugs${l.more ? ". More waiting, refresh again." : "."}`);
-      await load();
-    } catch (e) { if (e instanceof SignedOut) onSignedOut(); else toast((e as Error).message); }
-    finally { setBusy(false); }
   }
 
   const fixed = board ? board.bugs.filter((b) => b.status === "shipped").length : 0;
@@ -77,19 +64,10 @@ export default function PlayerBugs({ onSignedOut, toast }: { onSignedOut: () => 
   const flat = sort !== "critical" ? [...open].sort(order) : null;
   return (
     <>
-      <div className="th-sechead">
-        <div>
-          <div className="th-eye">Team only</div>
-          <h1 className="th-h1">Players reported bugs</h1>
-          <p>{board ? `From players in the live game, refreshed ${day(stamp ?? new Date().toISOString())}. ${fixed} of ${board.bugs.length} fixed. Testers can't see this tab.` : "From players in the live game. Testers can't see this tab."}</p>
-          {stamp && <p className="th-pb-run">Last refreshed {when(stamp)}{run ? ` · ${run.reports} new ${run.reports === 1 ? "report" : "reports"}` : ""}</p>}
-        </div>
-        <div className="th-pb-tools">
-          <button type="button" className="th-btn sm th-pb-refresh" onClick={refresh} disabled={busy} aria-busy={busy}>
-            <Icon n="refresh" />{busy ? "Refreshing" : "Refresh now"}
-          </button>
-        </div>
-      </div>
+      <PlayersHead title="Players reported bugs" tools={tools} tabs={tabs} lines={<>
+        <p>{board ? `From players in the live game, refreshed ${day(stamp ?? new Date().toISOString())}. ${fixed} of ${board.bugs.length} fixed. Testers can't see this tab.` : "From players in the live game. Testers can't see this tab."}</p>
+        {stamp && <p className="th-pb-run">Last refreshed {when(stamp)}{run ? ` · ${run.reports} new ${run.reports === 1 ? "report" : "reports"}` : ""}</p>}
+      </>} />
       {board && board.bugs.length > 0 && (
         <div className="th-seg th-pb-sort" role="group" aria-label="Sort">
           {SORTS.map((o) => <button key={o.key} type="button" aria-pressed={sort === o.key} onClick={() => pick(o.key)}>{o.label}</button>)}
@@ -134,7 +112,6 @@ export default function PlayerBugs({ onSignedOut, toast }: { onSignedOut: () => 
 }
 
 function Row({ b, onMark, dated }: { b: PlayerBug; onMark: () => void; dated?: Sort }) {
-  const [open, setOpen] = useState(false);
   const done = b.status === "shipped";
   const date = dated === "newest" ? b.lastReportedAt : dated === "oldest" ? b.firstReportedAt : undefined;
   return (
@@ -143,8 +120,7 @@ function Row({ b, onMark, dated }: { b: PlayerBug; onMark: () => void; dated?: S
         <span className="th-pb-rank">{b.rank}</span>
         <div className="th-pb-main">
           <h3>{b.title}</h3>
-          {b.why && <p>{b.why}</p>}
-          {b.cause && <p className="th-pb-cause">{b.cause}</p>}
+          {b.cause && <p className="th-pb-cause"><b>Our note:</b> {b.cause}</p>}
           <div className="th-meta">
             {dated && <><span className="th-pb-lv">{LEVEL_LABEL[b.level]}</span><i className="dot" /></>}
             {date && <><span>{dated === "newest" ? "Last reported" : "First reported"} {day(date)}</span><i className="dot" /></>}
@@ -160,16 +136,7 @@ function Row({ b, onMark, dated }: { b: PlayerBug; onMark: () => void; dated?: S
           </button>
         )}
       </div>
-      {b.quotes.length > 0 && (
-        <>
-          <button type="button" className="th-pb-more" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-            {open ? "Hide player words" : `Player words (${b.quotes.length})`}
-          </button>
-          {open && b.quotes.map((q, i) => (
-            <blockquote key={i} className="th-pb-q">{q.text}<span>{q.source}{q.at ? `, ${day(q.at)}` : ""}</span></blockquote>
-          ))}
-        </>
-      )}
+      <Quotes quotes={b.quotes} />
     </article>
   );
 }

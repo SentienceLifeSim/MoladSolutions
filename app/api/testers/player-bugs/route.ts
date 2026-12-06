@@ -1,7 +1,7 @@
 import { rest } from "@/lib/testers/db";
 import { who, json, denied } from "@/lib/testers/session";
 import { loadGrades } from "@/lib/testers/triage";
-import { boardKey, type RunLog } from "@/lib/testers/playerBugs";
+import { boardKey, type RunLog, type Quote } from "@/lib/testers/playerBugs";
 
 // Owner only: bugs real players reported in the live game, ranked by urgency.
 // The list lives in desk_settings (key bug_board, or BUG_BOARD_KEY on a preview) on the Sentience
@@ -10,7 +10,7 @@ import { boardKey, type RunLog } from "@/lib/testers/playerBugs";
 // public Voices board, and the reverse.
 export type PlayerBug = {
   rank: number; level: "critical" | "high" | "medium" | "low"; title: string; voicesId: string | null;
-  players: number; why: string; cause: string | null; quotes: { text: string; source: string; at: string | null }[];
+  players: number; why: string; cause: string | null; quotes: Quote[];
   status: "open" | "shipped";
   /** ISO dates of the first and latest player message about it. */
   firstReportedAt?: string; lastReportedAt?: string;
