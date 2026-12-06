@@ -21,6 +21,8 @@ const SORTS: { key: Sort; label: string }[] = [
   { key: "oldest", label: "Oldest first" },
 ];
 const SORT_KEY = "th_pb_sort";
+const ARCH_KEY = "th_pb_archive";
+const LEVEL_ORDER = Object.fromEntries(LEVELS.map((l, i) => [l.key, i])) as Record<PlayerBug["level"], number>;
 const t = (iso?: string) => (iso ? Date.parse(iso) || 0 : 0);
 
 /** Owner only. Bugs real players reported in the live game, refreshed daily. Kept apart from tester reports. */
@@ -30,7 +32,11 @@ export default function PlayerBugs({ onSignedOut, toast }: { onSignedOut: () => 
   const [sort, setSort] = useState<Sort>(() => {
     try { const v = typeof window === "undefined" ? null : localStorage.getItem(SORT_KEY); return v === "newest" || v === "oldest" ? v : "critical"; } catch { return "critical"; }
   });
+  const [archOpen, setArchOpen] = useState(() => {
+    try { return typeof window !== "undefined" && localStorage.getItem(ARCH_KEY) === "1"; } catch { return false; }
+  });
   const [busy, setBusy] = useState(false);
+  const toggleArch = () => { const next = !archOpen; setArchOpen(next); try { localStorage.setItem(ARCH_KEY, next ? "1" : "0"); } catch { /* private mode */ } };
   const pick = (s: Sort) => { setSort(s); try { localStorage.setItem(SORT_KEY, s); } catch { /* private mode */ } };
   const load = useCallback(async () => {
     try { setBoard((await call<{ board: PlayerBoard | null }>("player-bugs")).board); }
@@ -61,9 +67,14 @@ export default function PlayerBugs({ onSignedOut, toast }: { onSignedOut: () => 
   const fixed = board ? board.bugs.filter((b) => b.status === "shipped").length : 0;
   const run = board?.lastRun;
   const stamp = board?.refreshedAt ?? board?.updatedAt;
-  const flat = board && sort !== "critical"
-    ? [...board.bugs].sort((a, b) => sort === "newest" ? t(b.lastReportedAt) - t(a.lastReportedAt) || a.rank - b.rank : t(a.firstReportedAt) - t(b.firstReportedAt) || a.rank - b.rank)
-    : null;
+  // Checked off bugs leave the main list for the Archive at the bottom, in the same sort.
+  const order = (a: PlayerBug, b: PlayerBug) =>
+    sort === "newest" ? t(b.lastReportedAt) - t(a.lastReportedAt) || a.rank - b.rank
+    : sort === "oldest" ? t(a.firstReportedAt) - t(b.firstReportedAt) || a.rank - b.rank
+    : LEVEL_ORDER[a.level] - LEVEL_ORDER[b.level] || a.rank - b.rank;
+  const open = board ? board.bugs.filter((b) => b.status !== "shipped") : [];
+  const archived = board ? board.bugs.filter((b) => b.status === "shipped").sort(order) : [];
+  const flat = sort !== "critical" ? [...open].sort(order) : null;
   return (
     <>
       <div className="th-sechead">
@@ -88,19 +99,35 @@ export default function PlayerBugs({ onSignedOut, toast }: { onSignedOut: () => 
         <div className="th-list"><div className="th-skel" /><div className="th-skel" /><div className="th-skel" /></div>
       ) : !board || board.bugs.length === 0 ? (
         <div className="th-empty">No player reports yet.</div>
-      ) : flat ? (
-        <div className="th-list th-pb-flat">{flat.map((b) => <Row key={b.rank} b={b} dated={sort} onMark={() => mark(b)} />)}</div>
       ) : (
-        LEVELS.map((L) => {
-          const group = board.bugs.filter((b) => b.level === L.key);
-          if (!group.length) return null;
-          return (
-            <section key={L.key} className={`th-pb-lvl lv-${L.key}`}>
-              <h2><span>{L.label}</span>{L.note}<b>{group.length}</b></h2>
-              <div className="th-list">{group.map((b) => <Row key={b.rank} b={b} onMark={() => mark(b)} />)}</div>
+        <>
+          {open.length === 0 ? (
+            <div className="th-empty th-pb-allfixed">Every reported bug is checked off.</div>
+          ) : flat ? (
+            <div className="th-list th-pb-flat">{flat.map((b) => <Row key={b.rank} b={b} dated={sort} onMark={() => mark(b)} />)}</div>
+          ) : (
+            LEVELS.map((L) => {
+              const group = open.filter((b) => b.level === L.key);
+              if (!group.length) return null;
+              return (
+                <section key={L.key} className={`th-pb-lvl lv-${L.key}`}>
+                  <h2><span>{L.label}</span>{L.note}<b>{group.length}</b></h2>
+                  <div className="th-list">{group.map((b) => <Row key={b.rank} b={b} onMark={() => mark(b)} />)}</div>
+                </section>
+              );
+            })
+          )}
+          {archived.length > 0 && (
+            <section className="th-pb-lvl th-pb-arch">
+              <h2>
+                <button type="button" className="th-pb-archbtn" aria-expanded={archOpen} onClick={toggleArch}>
+                  <span>Archive</span>· {archived.length} fixed<Icon n="chev" className="th-ico th-pb-chev" />
+                </button>
+              </h2>
+              {archOpen && <div className="th-list">{archived.map((b) => <Row key={b.rank} b={b} dated={sort} onMark={() => mark(b)} />)}</div>}
             </section>
-          );
-        })
+          )}
+        </>
       )}
     </>
   );
