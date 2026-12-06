@@ -463,6 +463,20 @@ select.th-in{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xml
 .th .th-pb-check:hover .th-ico{stroke:var(--ok)}
 .th .th-pb-check.on .th-ico{stroke:#fff}
 .th .th-pb-more{color:var(--acc)}
+/* Players reported bugs: refresh line, Refresh now, sort control (scoped under .th past the button reset) */
+.th .th-pb-run{margin:2px 0 0;font-size:12.5px;color:var(--dim)}
+.th .th-pb-tools{display:flex;gap:8px;align-items:center}
+.th .th-pb-refresh[aria-busy="true"] .th-ico{animation:th-spin 1s linear infinite}
+@keyframes th-spin{to{transform:rotate(360deg)}}
+.th .th-pb-sort{display:inline-grid;margin:2px 0 4px}
+.th .th-pb-sort button{padding:4px 14px;font-size:13.5px}
+@media (max-width:520px){.th .th-pb-sort{display:grid;width:100%}.th .th-pb-sort button{padding:4px 6px;font-size:13px}}
+.th .th-pb-flat{display:flex;flex-direction:column;gap:10px;margin-top:18px;border:0;background:none;box-shadow:none;overflow:visible}
+.th .th-pb.lv-critical{--lv:var(--danger)}
+.th .th-pb.lv-high{--lv:#d9822b}
+.th .th-pb.lv-medium{--lv:#b58a00}
+.th .th-pb.lv-low{--lv:var(--acc)}
+.th .th-pb-lv{font-weight:700;color:var(--lv)}
 
 /* Owner only urgency grade on report rows */
 .th-urg{display:inline-flex;align-items:center;height:24px;padding:0 9px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap;color:var(--u);background:color-mix(in srgb,var(--u) 13%,transparent)}

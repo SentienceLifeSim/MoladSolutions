@@ -30,6 +30,7 @@ const P: Record<string, string> = {
   moon: "M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z",
   bell: "M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0",
   retest: "M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7M8.5 12l2.5 2.5 4.5-5",
+  refresh: "M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7",
 };
 export function Icon({ n, className = "th-ico" }: { n: keyof typeof P | string; className?: string }) {
   return <svg className={className} viewBox="0 0 24 24" aria-hidden="true"><path d={P[n] ?? ""} /></svg>;
